@@ -1,0 +1,118 @@
+# Builds the emulator for each system, tries each one out, and keeps the
+# "prebuilt" release up to date with master.
+name: Build
+
+on:
+  push:
+    branches: [master, ci]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macos-arm64, runner: macos-15 }
+          - { name: macos-x64, runner: macos-15-intel }
+          - { name: linux-x64, runner: ubuntu-22.04 }
+          - { name: windows-x64, runner: windows-2022 }
+    defaults:
+      run:
+        shell: ${{ startsWith(matrix.name, 'windows') && 'msys2 {0}' || 'bash' }}
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
+    steps:
+      - uses: actions/checkout@v4
+
+      # Homebrew's SDL2 only runs on the macOS it was built for, or later.
+      - name: SDL2 (Mac)
+        if: startsWith(matrix.name, 'macos')
+        run: |
+          curl -fsSL https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.tar.gz | tar xz -C "$RUNNER_TEMP"
+          cmake -S "$RUNNER_TEMP/SDL2-2.32.10" -B "$RUNNER_TEMP/sdl" -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/sdl2" -DSDL_STATIC=OFF -DSDL_TEST=OFF
+          cmake --build "$RUNNER_TEMP/sdl" -j"$(sysctl -n hw.ncpu)" --target install
+          echo "$RUNNER_TEMP/sdl2/bin" >> "$GITHUB_PATH"
+      - name: Build (Mac)
+        if: startsWith(matrix.name, 'macos')
+        run: ./build-macos.sh
+
+      - name: Build (Linux)
+        if: startsWith(matrix.name, 'linux')
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsdl2-dev libsdl2-ttf-dev libfontconfig-dev libasound2-dev libxinerama-dev libxi-dev
+          make PYTHON_EXECUTABLE=python3 USE_QTDEBUG=0 NO_USE_MIDI=1 NO_USE_BGFX=1 -j"$(nproc)"
+
+      - uses: msys2/setup-msys2@v2
+        if: startsWith(matrix.name, 'windows')
+        with:
+          msystem: MINGW64
+          install: git make zip mingw-w64-x86_64-gcc mingw-w64-x86_64-python
+      - name: Build (Windows)
+        if: startsWith(matrix.name, 'windows')
+        run: make MINGW64=/mingw64 PYTHON_EXECUTABLE=python3 NO_USE_MIDI=1 NO_USE_BGFX=1 -j"$(nproc)"
+
+      - name: Package
+        run: |
+          scripts/ci/package.sh "a7800-${{ matrix.name }}"
+          if [ "${{ matrix.name }}" = windows-x64 ]; then
+            zip -qr "a7800-${{ matrix.name }}.zip" "a7800-${{ matrix.name }}"
+          else
+            tar czf "a7800-${{ matrix.name }}.tar.gz" "a7800-${{ matrix.name }}"
+          fi
+      - name: Try it
+        run: python3 scripts/ci/smoke.py "a7800-${{ matrix.name }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: a7800-${{ matrix.name }}
+          path: a7800-${{ matrix.name }}.*
+          if-no-files-found: error
+
+  # The way llvm-mos-sdk-7800's guide says to do it, with whatever Homebrew has.
+  homebrew:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install sdl2
+      - run: ./build-macos.sh
+      - run: python3 scripts/ci/smoke.py .
+
+  release:
+    needs: [build, homebrew]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s\n' "The emulator as of commit $GITHUB_SHA, replaced by each change to master." '' \
+            'Unpack it and follow README-prebuilt.txt. The Mac builds need macOS 11 or later.' > notes.md
+          git tag -f prebuilt && git push -f origin refs/tags/prebuilt
+          if gh release view prebuilt >/dev/null 2>&1; then
+            gh release edit prebuilt --notes-file notes.md --latest
+            gh release upload prebuilt files/* --clobber
+          else
+            gh release create prebuilt files/* --verify-tag --latest --title 'Prebuilt emulator' --notes-file notes.md
+          fi
