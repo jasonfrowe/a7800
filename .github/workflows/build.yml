@@ -45,6 +45,7 @@ jobs:
             -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/sdl2" -DSDL_STATIC=OFF -DSDL_TEST=OFF
           cmake --build "$RUNNER_TEMP/sdl" -j"$(sysctl -n hw.ncpu)" --target install
           echo "$RUNNER_TEMP/sdl2/bin" >> "$GITHUB_PATH"
+          echo "PKG_CONFIG_PATH=$RUNNER_TEMP/sdl2/lib/pkgconfig" >> "$GITHUB_ENV"
       - name: Build (Mac)
         if: startsWith(matrix.name, 'macos')
         run: ./build-macos.sh
