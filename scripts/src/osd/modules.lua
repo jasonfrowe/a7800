@@ -408,12 +408,15 @@ function osdmodulestargetconf()
 		end
 	end
 
+	-- PortAudio needs ALSA, as well as MIDI
+	if _OPTIONS["targetos"]=="linux" then
+		local str = backtick(pkgconfigcmd() .. " --libs alsa")
+		addlibfromstring(str)
+		addoptionsfromstring(str)
+	end
+
 	if _OPTIONS["NO_USE_MIDI"]~="1" then
-		if _OPTIONS["targetos"]=="linux" then
-			local str = backtick(pkgconfigcmd() .. " --libs alsa")
-			addlibfromstring(str)
-			addoptionsfromstring(str)
-		elseif _OPTIONS["targetos"]=="macosx" then
+		if _OPTIONS["targetos"]=="macosx" then
 			links {
 				"CoreMIDI.framework",
 			}
