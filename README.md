@@ -1,5 +1,14 @@
 # **A7800 - the Atari 7800 Emulator** #
 
+Download
+========
+Prebuilt, from the [latest release](https://github.com/jasonfrowe/a7800/releases/latest):
+[Mac, Apple Silicon](https://github.com/jasonfrowe/a7800/releases/latest/download/a7800-macos-arm64.tar.gz),
+[Mac, Intel](https://github.com/jasonfrowe/a7800/releases/latest/download/a7800-macos-x64.tar.gz),
+[Linux](https://github.com/jasonfrowe/a7800/releases/latest/download/a7800-linux-x64.tar.gz),
+[Windows](https://github.com/jasonfrowe/a7800/releases/latest/download/a7800-windows-x64.zip).
+`README-prebuilt.txt` in each says how to start it. `.github/workflows/build.yml` makes them from `master`, and is also the reference for building on each system.
+
 What is A7800?
 ==============
 A7800 is a fork of the MAME Atari 7800 driver, with several enhancements added.
