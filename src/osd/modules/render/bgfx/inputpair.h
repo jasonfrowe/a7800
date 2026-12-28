@@ -14,6 +14,7 @@
 #ifndef __DRAWBGFX_INPUT_PAIR__
 #define __DRAWBGFX_INPUT_PAIR__
 
+#include <vector>
 #include <string>
 
 #include "../frontend/mame/ui/menuitem.h"

@@ -11,6 +11,7 @@
 #ifndef __DRAWBGFX_CHAIN_READER__
 #define __DRAWBGFX_CHAIN_READER__
 
+#include <string>
 #include "statereader.h"
 
 class bgfx_chain;

@@ -14,6 +14,7 @@
 #ifndef __DRAWBGFX_ENTRY_UNIFORM__
 #define __DRAWBGFX_ENTRY_UNIFORM__
 
+#include <string>
 #include <bgfx/bgfx.h>
 
 #include "uniform.h"

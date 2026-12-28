@@ -11,6 +11,7 @@
 #ifndef __DRAWBGFX_SLIDER_READER__
 #define __DRAWBGFX_SLIDER_READER__
 
+#include <string>
 #include <vector>
 
 #include "statereader.h"

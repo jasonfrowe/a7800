@@ -11,6 +11,7 @@
 #ifndef __DRAWBGFX_PARAM_READER__
 #define __DRAWBGFX_PARAM_READER__
 
+#include <string>
 #include "statereader.h"
 
 class bgfx_parameter;

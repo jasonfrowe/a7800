@@ -11,6 +11,7 @@
 #ifndef __DRAWBGFX_UNIFORM_READER__
 #define __DRAWBGFX_UNIFORM_READER__
 
+#include <string>
 #include <bgfx/bgfx.h>
 
 #include "statereader.h"

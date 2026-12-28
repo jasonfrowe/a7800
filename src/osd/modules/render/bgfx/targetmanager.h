@@ -14,6 +14,7 @@
 #ifndef __DRAWBGFX_TARGET_MANAGER__
 #define __DRAWBGFX_TARGET_MANAGER__
 
+#include <vector>
 #include <map>
 #include <string>
 
